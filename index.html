@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>돌경 숫자 야구 홈즈_숫자 야구 최적해 계산기</title>
+  <style>
+    /* CSS는 이전과 동일합니다 */
+    :root {
+      --bg: #f1f5f9; --panel: #ffffff; --card: #ffffff; --border: #e2e8f0; --text: #0f172a;
+      --muted: #64748b; --input-bg: #f8fafc; --btn-ghost-bg: #f1f5f9; --history-header: #f8fafc;
+      --accent: #22c55e; --warn: #f59e0b; --danger: #ef4444; --info-light: #0ea5e9; --info-dark: #0284c7; --white-text: #e5e7eb;
+    }
+    .dark-mode {
+      --bg: #0f172a; --panel: #1e293b; --card: #0b1220; --border: #334155; --text: #e5e7eb;
+      --muted: #94a3b8; --input-bg: #0a0f1a; --btn-ghost-bg: #0e1526; --history-header: #0e1526;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); display: grid; place-items: center; padding: 24px; transition: background-color .3s ease, color .3s ease;
+      padding-left: max(24px, env(safe-area-inset-left));
+      padding-right: max(24px, env(safe-area-inset-right));
+      padding-top: max(24px, env(safe-area-inset-top));
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+    }
+    .app { width: min(880px, 100%); background: var(--panel); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); overflow: clip; transition: background-color .3s ease, border-color .3s ease; }
+    header { padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); }
+    h1 { margin: 0; font-size: clamp(18px, 2.6vw, 24px); }
+    .badges { display: flex; gap: 8px; color: var(--muted); font-size: 13px; align-items: center; }
+    .badge { border: 1px solid var(--border); padding: 4px 8px; border-radius: 999px; background: var(--card); }
+    .theme-toggle { background: var(--input-bg); border: 1px solid var(--border); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; font-size: 20px; }
+    .theme-toggle .moon { display: none; }
+    .dark-mode .theme-toggle .sun { display: none; }
+    .dark-mode .theme-toggle .moon { display: block; }
+
+    main { padding: 18px; display: grid; gap: 14px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .controls { display: grid; gap: 12px; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    .input-wrap { display: flex; gap: 10px; align-items: center; flex-grow: 1; min-width: 260px; }
+    .tag { font-size: 12px; color: var(--muted); border: 1px dashed var(--border); padding: 2px 6px; border-radius: 999px; }
+    input[type="text"], input[type="number"] { width: 100%; padding: 12px 14px; font-size: 18px; letter-spacing: 2px; text-align: center; border-radius: 12px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); outline: none; }
+    input[type="text"]:focus, input[type="number"]:focus { border-color: #2dd4bf; box-shadow: 0 0 0 4px rgba(45,212,191,0.15); }
+    .sb-wrap { display: flex; gap: 10px; min-width: 180px; }
+    .sb-item { display: flex; align-items: center; gap: 6px; }
+    .sb-item label { font-weight: 700; color: var(--text); }
+    .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    button { border: 1px solid var(--border); background: var(--btn-ghost-bg); color: var(--text); padding: 12px 14px; border-radius: 12px; font-weight: 600; letter-spacing: .2px; cursor: pointer; }
+    .primary, .info, .danger { color: var(--white-text); }
+    .primary { background: linear-gradient(180deg, #10b981, #059669); border-color: #0e9f6e; }
+    .info { background: linear-gradient(180deg, var(--info-light), var(--info-dark)); border-color: #0369a1; }
+    .danger { background: linear-gradient(180deg, #ef4444, #dc2626); border-color: #b91c1c; }
+    .ghost { background: var(--btn-ghost-bg); }
+
+    .status-line { display: flex; gap: 14px; align-items: center; color: var(--muted); font-size: 14px; }
+    .status-line strong { color: var(--text); }
+
+    .history { width: 100%; border-collapse: collapse; }
+    .history th, .history td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .history thead th { background: var(--history-header); font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+
+    #possibilities-panel strong { font-size: 14px; color: var(--muted); }
+    #possibilities-list { list-style: none; padding: 12px 0 0 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 8px; font-family: 'Courier New', monospace, 'Malgun Gothic'; }
+    #possibilities-list li { background: var(--btn-ghost-bg); padding: 5px; border-radius: 6px; text-align: center; border: 1px solid var(--border); font-size: 14px; letter-spacing: 1px; }
+
+    .toast { position: fixed; inset: auto 16px 16px auto; background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.2); opacity: 0; transform: translateY(8px); transition: all .25s ease; pointer-events: none; z-index: 10; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    input[type="number"] { -moz-appearance: textfield; }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .table-scroll{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
+
+    @media (max-width: 640px){
+      body{ padding: 12px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+      header{ flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 16px;}
+      .theme-toggle{ align-self: flex-end; width: 36px; height: 36px; }
+      main { padding: 16px; gap: 12px; }
+      .panel { padding: 14px; }
+      .controls-row{ flex-direction: column; align-items: stretch; gap: 12px; }
+      select,input{ font-size: 16px; }
+      button{ width: 100%; }
+      #possibilities-list{ grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+      #possibilities-list li{ padding: 6px 0; font-size: 13px; }
+      thead th, .history td{ white-space: nowrap; }
+    }
+     .app-footer { /* Added footer style */
+       padding: 16px 22px; text-align: center; font-size: 12px;
+       color: var(--muted); border-top: 1px solid var(--border); transition: all .3s; margin-top: 14px;
+     }
+  </style>
+</head>
+<body class="dark-mode">
+  <div class="app">
+    <header>
+      <h1>⚾️ 숫자야구 홈즈_숫자 야구 최적해 계산기</h1>
+      <div class="badges">
+        <span class="badge">중복 없음</span>
+        <span class="badge">첫 자리 0 가능</span>
+      </div>
+      <button id="theme-toggle" class="theme-toggle" aria-label="테마 전환"><span class="sun">☀️</span><span class="moon">🌙</span></button>
+    </header>
+
+    <main>
+      <section class="panel">
+        <div class="controls">
+          <div class="controls-row">
+            <div class="input-wrap">
+              <span class="tag">추측</span>
+              <input id="guess" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 0217" maxlength="4" pattern="\d{4}">
+            </div>
+            <div class="sb-wrap">
+              <div class="sb-item"><label for="strikes">S</label><input id="strikes" type="number" min="0" max="4" value="0"></div>
+              <div class="sb-item"><label for="balls">B</label><input id="balls" type="number" min="0" max="4" value="0"></div>
+            </div>
+          </div>
+          <div class="controls-row">
+            <div class="status-line">남은 경우의 수: <strong id="possibilities">5040</strong></div>
+            <div class="btns">
+              <button id="btn-add" class="ghost">기록 추가</button>
+              <button id="btn-suggest" class="info">최적 추천</button>
+              <button id="btn-undo" class="ghost">Undo</button>
+              <button id="btn-reset" class="danger">초기화</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="table-scroll">
+          <table class="history" aria-label="기록">
+            <thead><tr><th>#</th><th>추측</th><th>결과</th><th>시간</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" id="possibilities-panel" style="display:none;">
+        <strong>남은 경우의 수 (<span id="possibilities-count-display">0</span>)</strong>
+        <ul id="possibilities-list"></ul>
+        <button id="btn-show-more" class="ghost" style="width:100%; margin-top:12px; display:none;">더 보기 (10개)</button>
+      </section>
+
+      <section class="panel" style="color:var(--muted); font-size:14px; line-height:1.6;">
+        <strong>사용법</strong><br>
+        외부 게임이나 실제 플레이에서 받은 <code>S/B</code> 판정을 입력하면, <em>크누스식 Minimax</em>로 다음 최적 추천을 계산합니다. 숫자는 <code>서로 다른 4자리</code>, <code>첫 자리 0 가능</code>입니다.
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      Algorithm based on Knuth, D. E. (1976). The computer as master mind.
+      <i>Journal of Recreational Mathematics, 9</i>(1), 1-6.
+    </footer>
+
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // ===== 토스트 & 테마 =====
+    const toast = document.querySelector('#toast');
+    function showToast(m){ toast.textContent=m; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),1600); }
+    const themeToggle=document.querySelector('#theme-toggle');
+    function initTheme(){ const saved = localStorage.getItem('theme'); const want = saved || 'dark'; document.body.className = want==='dark' ? 'dark-mode' : ''; if(!saved) localStorage.setItem('theme','dark'); }
+    function toggleTheme(){ const nowDark = document.body.classList.toggle('dark-mode'); localStorage.setItem('theme', nowDark?'dark':'light'); }
+    themeToggle.addEventListener('click', toggleTheme);
+    initTheme();
+
+    // ===== 요소 =====
+    const guessEl=document.querySelector('#guess');
+    const strikesEl=document.querySelector('#strikes');
+    const ballsEl=document.querySelector('#balls');
+    const addBtn=document.querySelector('#btn-add');
+    const suggestBtn=document.querySelector('#btn-suggest');
+    const undoBtn=document.querySelector('#btn-undo');
+    const resetBtn=document.querySelector('#btn-reset');
+    const tbody=document.querySelector('#tbody');
+    const possEl=document.querySelector('#possibilities');
+
+    const possibilitiesPanel=document.getElementById('possibilities-panel');
+    const possibilitiesList=document.getElementById('possibilities-list');
+    const showMoreBtn=document.getElementById('btn-show-more');
+    const possCountDisplay=document.getElementById('possibilities-count-display');
+
+    // ===== 상태 =====
+    let allPossibleCodes=[]; let initialPool=[]; let historyStack=[]; let step=0; let displayedCount=0;
+
+    // ===== 초기 5040 코드 생성 =====
+    function generateInitialCodes(){
+      allPossibleCodes=[]; initialPool=[]; step=0; tbody.innerHTML=''; historyStack = []; // Reset history stack too
+      for(let i=0;i<10;i++){
+        for(let j=0;j<10;j++){ if(j===i) continue;
+          for(let k=0;k<10;k++){ if(k===i||k===j) continue;
+            for(let l=0;l<10;l++){ if(l===i||l===j||l===k) continue;
+              const code = `${i}${j}${k}${l}`;
+              allPossibleCodes.push(code); initialPool.push(code);
+            }
+          }
+        }
+      }
+      strikesEl.value='0'; ballsEl.value='0';
+      updatePossibilitiesList(false);
+    }
+
+    // ===== 유틸 =====
+    function getScore(guess, answer){ let S=0,B=0; for(let i=0;i<4;i++){ if(guess[i]===answer[i]) S++; else if(answer.includes(guess[i])) B++; } return {strikes:S, balls:B}; }
+
+    function validateInputs(){
+      const g = guessEl.value.trim(); const s=parseInt(strikesEl.value,10); const b=parseInt(ballsEl.value,10);
+      if(!/^\d{4}$/.test(g)) return '네 자리 숫자를 입력하세요';
+      if(new Set(g).size!==4) return '모든 자릿수는 서로 달라야 해요';
+      if(Number.isNaN(s)||Number.isNaN(b)) return 'S, B 값을 입력하세요';
+      if(s<0||s>4||b<0||b>4||s+b>4) return 'S/B 범위를 확인하세요';
+      return null;
+    }
+
+    // ===== 목록/페이징 =====
+    function updatePossibilitiesList(showMore=false){
+      possEl.textContent = allPossibleCodes.length; possCountDisplay.textContent = allPossibleCodes.length;
+      if (allPossibleCodes.length === 0) {
+          possibilitiesPanel.style.display = 'none'; return;
+      }
+      possibilitiesPanel.style.display = 'block';
+
+      if (!showMore) {
+          possibilitiesList.innerHTML = ''; displayedCount = 0;
+          allPossibleCodes.sort().reverse();
+      }
+
+      if (allPossibleCodes.length > 500 && !showMore) { // Adjusted logic for clarity
+          possibilitiesList.innerHTML = '<li style="grid-column: 1 / -1; text-align: center; color: var(--muted); background: none; border: none; font-size: 13px;">(500개 초과 - 목록 숨김)</li>';
+          showMoreBtn.style.display = 'none'; return;
+      }
+
+      const start=displayedCount, end=Math.min(allPossibleCodes.length, start+10);
+      for(const code of allPossibleCodes.slice(start,end)){ const li=document.createElement('li'); li.textContent=code; possibilitiesList.appendChild(li); }
+      displayedCount=end;
+      showMoreBtn.style.display = (displayedCount<allPossibleCodes.length)?'block':'none';
+      if(showMoreBtn.style.display==='block') showMoreBtn.textContent=`더 보기 (${Math.min(10, allPossibleCodes.length-displayedCount)}개)`;
+    }
+
+    // ===== 기록 추가 =====
+    function addHistory(){
+      const err = validateInputs(); if(err){ showToast(err); return; }
+      const g=guessEl.value.trim(); const s=parseInt(strikesEl.value,10); const b=parseInt(ballsEl.value,10);
+      const filtered = allPossibleCodes.filter(code=>{ const sc=getScore(g,code); return sc.strikes===s && sc.balls===b; });
+
+      // ===== (수정된 모순 감지 로직) =====
+      if(filtered.length===0){
+        // 이전 기록을 되돌리지 않고, 현재 입력이 잘못되었음을 명확히 알림
+        showToast('⚠️ 모순입니다! 현재 S/B 값을 다시 확인하세요.');
+        return; // 여기서 함수를 종료하여 아무것도 변경하지 않음
+      }
+      // ===================================
+
+      historyStack.push([...allPossibleCodes]);
+      allPossibleCodes = filtered;
+      const tr=document.createElement('tr'); const now=new Date(); const pad=n=>String(n).padStart(2,'0');
+      tr.innerHTML=`<td>${++step}</td><td><code>${g}</code></td><td>${s}S ${b}B</td><td style="color:var(--muted); font-size:12px;">${pad(now.getHours())}:${pad(now.getMinutes())}</td>`;
+      tbody.prepend(tr);
+      updatePossibilitiesList(false);
+      guessEl.value=''; strikesEl.value='0'; ballsEl.value='0';
+      if(allPossibleCodes.length===1){ showToast(`정답 확정: ${allPossibleCodes[0]}`); guessEl.value=allPossibleCodes[0]; }
+    }
+
+    function undo(silent=false){
+      if(historyStack.length===0){ if(!silent) showToast('되돌릴 기록이 없습니다'); return; }
+      allPossibleCodes = historyStack.pop();
+      if(tbody.firstChild){ tbody.removeChild(tbody.firstChild); step=Math.max(0, step-1); }
+      updatePossibilitiesList(false);
+      strikesEl.value='0'; ballsEl.value='0'; if(!silent) showToast('되돌렸습니다');
+    }
+
+    function findBestMove(){
+      if(allPossibleCodes.length<=1){ if(allPossibleCodes.length===1) showToast(`정답: ${allPossibleCodes[0]}`); else showToast('먼저 기록을 추가하세요'); return; }
+      const suggestionEl=suggestBtn; suggestionEl.disabled=true; suggestionEl.textContent='계산 중…';
+      const blob=new Blob([`(${minimaxWorker.toString()})()`],{type:'application/javascript'});
+      const worker=new Worker(URL.createObjectURL(blob));
+      worker.onmessage=(e)=>{ const best=e.data.bestGuess; suggestionEl.disabled=false; suggestionEl.textContent='최적 추천'; if(best){ guessEl.value=best; showToast(`추천: ${best}`); } else { showToast('추천을 계산할 수 없습니다'); } worker.terminate(); };
+      worker.postMessage({ remainingCodes: allPossibleCodes, searchPool: initialPool });
+    }
+
+    // ===== 웹 워커 (Minimax) =====
+    function minimaxWorker(){
+      self.onmessage=(e)=>{
+        const { remainingCodes, searchPool } = e.data;
+        function getScore(guess, answer){ let S=0,B=0; for(let i=0;i<4;i++){ if(guess[i]===answer[i]) S++; else if(answer.includes(guess[i])) B++; } return {S,B}; }
+        const pool = remainingCodes.length <= 1500 ? remainingCodes : searchPool;
+        let bestGuess=''; let bestMaxBucket=Infinity; let bestInPoolPenalty=1e9;
+        for(const guess of pool){
+          const buckets=new Map();
+          for(const code of remainingCodes){ const sc=getScore(guess,code); const key=sc.S+'S'+sc.B+'B'; buckets.set(key,(buckets.get(key)||0)+1); }
+          let maxBucket=0; for(const v of buckets.values()){ if(v>maxBucket) maxBucket=v; }
+          const inRemaining = remainingCodes.includes(guess) ? 0 : 1;
+          if(maxBucket<bestMaxBucket || (maxBucket===bestMaxBucket && inRemaining<bestInPoolPenalty)){
+            bestMaxBucket=maxBucket; bestInPoolPenalty=inRemaining; bestGuess=guess;
+          }
+        }
+        self.postMessage({ bestGuess });
+      };
+    }
+
+    // ===== 이벤트 =====
+    addBtn.addEventListener('click', addHistory);
+    undoBtn.addEventListener('click', ()=>undo(false));
+    resetBtn.addEventListener('click', ()=>{ historyStack.length=0; generateInitialCodes(); showToast('초기화 완료'); });
+    suggestBtn.addEventListener('click', findBestMove);
+    guessEl.addEventListener('input', ()=>{ guessEl.value = guessEl.value.replace(/[^\d]/g,'').slice(0,4); });
+    guessEl.addEventListener('keydown', (e)=>{ if(e.key==='Enter') addHistory(); });
+    strikesEl.addEventListener('keydown', (e)=>{ if(e.key==='Enter') addHistory(); });
+    ballsEl.addEventListener('keydown', (e)=>{ if(e.key==='Enter') addHistory(); });
+    showMoreBtn.addEventListener('click', ()=>updatePossibilitiesList(true));
+
+    // 시작
+    generateInitialCodes();
+  </script>
+</body>
+</html>
